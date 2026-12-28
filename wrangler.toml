@@ -1,0 +1,12 @@
+name = "leonida-mdt"
+main = "worker/index.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+
+[vars]
+RENDER_AI_URL = "https://leonida-mdt-ai.onrender.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "leonida-mdt"
+database_id = "REPLACE_WITH_D1_ID"
