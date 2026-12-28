@@ -25,13 +25,14 @@ function generate(plate,county,reason){
   flags:[...(stolen?['STOLEN VEHICLE']:[]),...(hasWarrant?['ACTIVE WARRANT']:[]),...(r()<0.2?['Known associate flagged']:[])],
   officer_notes:`Stop reason logged: ${reason}. ${hasWarrant?'Confirm warrant before custodial action.':'No active warrant return.'} Fictional GTA VI roleplay record.`};
 }
-async function aiEnhance(rec){
- if(!process.env.GROQ_API_KEY)return {...rec,source:'seeded-generator'};
- try{
-  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${process.env.GROQ_API_KEY}`},body:JSON.stringify({model:process.env.GROQ_MODEL||'openai/gpt-oss-120b',messages:[{role:'system',content:'You write one short fictional police MDT officer note for GTA VI roleplay. No real people.'},{role:'user',content:JSON.stringify(rec)}],max_tokens:180})});
-  const j=await res.json(); const note=j.choices?.[0]?.message?.content;
-  return note?{...rec,officer_notes:note,source:'groq-ai'}:{...rec,source:'seeded-generator'};
- }catch{return {...rec,source:'seeded-generator'}}
+async function aiGenerate(plate,county,reason){
+ if(!process.env.GROQ_API_KEY)throw new Error('AI not configured');
+ const prompt=`Create one fictional GTA VI roleplay police MDT record. Plate ${plate}, county ${county}, stop reason: ${reason}. Return ONLY JSON with keys: registered_owner{name,dob,license_status,address}, vehicle{year,make,model,type,color,registration,insurance,stolen}, warrants[{type,issued,agency}], prior_record[{offense,year,disposition}], flags[string], officer_notes. Invent a believable Leonida resident and GTA-style vehicle. Sometimes warrants/priors, sometimes clean. No real people.`;
+ const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${process.env.GROQ_API_KEY}`},body:JSON.stringify({model:process.env.AI_MODEL||process.env.GROQ_MODEL||'openai/gpt-oss-120b',messages:[{role:'system',content:'You generate fictional game records as strict JSON only.'},{role:'user',content:prompt}],temperature:0.9,max_tokens:900,response_format:{type:'json_object'}})});
+ if(!res.ok)throw new Error('AI request failed '+res.status);
+ const j=await res.json();const rec=JSON.parse(j.choices[0].message.content);
+ if(!rec.registered_owner?.name||!rec.vehicle?.make)throw new Error('AI record invalid');
+ return {fictional:true,plate,county,stop_reason:reason,generated_at:new Date().toISOString(),...rec,warrants:rec.warrants||[],prior_record:rec.prior_record||[],flags:rec.flags||[],source:'groq-ai:'+(process.env.AI_MODEL||'openai/gpt-oss-120b')};
 }
 const server=http.createServer(async(req,res)=>{
  res.setHeader('content-type','application/json');res.setHeader('access-control-allow-origin','*');res.setHeader('access-control-allow-headers','content-type');res.setHeader('access-control-allow-methods','GET,POST,OPTIONS');
@@ -41,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
   let b='';for await(const c of req)b+=c;
   try{const {plate,county,reason}=JSON.parse(b);
    if(!plate||!county||!reason)throw new Error('plate, county, reason required');
-   const rec=await aiEnhance(generate(String(plate).toUpperCase().replace(/[^A-Z0-9]/g,''),String(county).slice(0,60),String(reason).slice(0,200)));
+   const rec=await aiGenerate(String(plate).toUpperCase().replace(/[^A-Z0-9]/g,''),String(county).slice(0,60),String(reason).slice(0,200));
    res.end(JSON.stringify(rec));
   }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}))}
   return}

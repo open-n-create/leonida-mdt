@@ -1,4 +1,4 @@
-const HTML=`<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LEONIDA MDT</title><style>
+const HTML=`<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Leonida MDT — Police Terminal</title><style>
 *{box-sizing:border-box}body{margin:0;background:#05080d;color:#c7d7e8;font-family:Consolas,Menlo,monospace}
 header{background:#0a1420;border-bottom:2px solid #1d4e79;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .badge{background:#123a5c;color:#9fd0ff;padding:3px 8px;border:1px solid #2b6ea6}.warn{color:#ffd166}.red{color:#ff5c5c}.green{color:#54e08a}
@@ -11,8 +11,8 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #17334a;
 .alert{border:1px solid #7a2b2b;background:#260b0b;color:#ffb3b3;padding:12px;margin-bottom:10px}.ok{border-color:#1f6b43;background:#071a10;color:#9df0bd}
 footer{padding:10px 14px;color:#66849d;font-size:11px}
 </style></head><body>
-<header><div><h1>LEONIDA STATE PATROL — MDT/CAD</h1><div>UNIT 7L-42 · TERMINAL MDT-01 · <span class=green>● CONNECTED</span></div></div><div><span class=badge>FICTIONAL GTA VI ROLEPLAY</span><div id=clock></div></div></header>
-<main><section class=panel><h2>PLATE QUERY / NCIC</h2>
+<header><div><h1>LEONIDA MDT</h1><div id=officer>UNIT 7L-42 · TERMINAL MDT-01 · <span class=green>● CONNECTED</span></div></div><div><span class=badge>FICTIONAL GTA VI ROLEPLAY</span><div id=clock></div></div></header>
+<div id=signin style="position:fixed;inset:0;background:#02060bee;display:flex;align-items:center;justify-content:center;z-index:9"><div class=panel style="width:min(420px,92vw)"><h1>LEONIDA MDT</h1><p>Police Mobile Data Terminal sign-in</p><label>OFFICER NAME</label><input id=offname placeholder="J. Crockett"><label>BADGE / UNIT</label><input id=badge placeholder="7L-42"><label>COUNTY / JURISDICTION</label><select id=offcounty><option>Vice-Dale County</option><option>Leonida Keys</option><option>Port Gellhorn</option><option>Ambrosia</option><option>Mount Kalaga</option><option>Grassrivers</option></select><button id=login>SIGN IN</button><p class=k>Fictional GTA VI roleplay terminal</p></div></div><main><section class=panel><h2>PLATE QUERY / NCIC</h2>
 <label>LICENSE PLATE</label><input id=plate placeholder="ABC123" maxlength=10>
 <label>COUNTY</label><select id=county><option>Vice-Dale County</option><option>Leonida Keys</option><option>Port Gellhorn</option><option>Ambrosia</option><option>Mount Kalaga</option><option>Grassrivers</option></select>
 <label>REASON FOR STOP</label><textarea id=reason rows=3 placeholder="Speeding 85 in a 55"></textarea>
@@ -41,7 +41,9 @@ function render(j){const o=j.registered_owner,v=j.vehicle;
  +'<h2>ADDRESS</h2><p>'+esc(o.address)+'</p><h2>WARRANTS</h2>'+(j.warrants.length?'<table><tr><th>Type</th><th>Issued</th><th>Agency</th></tr>'+j.warrants.map(w=>'<tr><td class=red>'+esc(w.type)+'</td><td>'+esc(w.issued)+'</td><td>'+esc(w.agency)+'</td></tr>').join('')+'</table>':'<p class=green>NONE</p>')
  +'<h2>PRIOR RECORD</h2>'+(j.prior_record.length?'<table><tr><th>Offense</th><th>Year</th><th>Disposition</th></tr>'+j.prior_record.map(p=>'<tr><td>'+esc(p.offense)+'</td><td>'+p.year+'</td><td>'+esc(p.disposition)+'</td></tr>').join('')+'</table>':'<p>NONE ON FILE</p>')
  +'<h2>OFFICER NOTES</h2><pre>'+esc(j.officer_notes)+'</pre><p class=k>SOURCE: '+esc(j.source||'D1')+' · FICTIONAL RECORD</p>'}
-hist();
+$('login').onclick=()=>{const n=$('offname').value.trim()||'Officer',b=$('badge').value.trim()||'7L-42',c=$('offcounty').value;localStorage.setItem('mdt',JSON.stringify({n,b,c}));applySignin()};
+function applySignin(){try{const j=JSON.parse(localStorage.getItem('mdt'));if(!j)return;$('signin').style.display='none';$('county').value=j.c;$('officer').textContent='OFFICER '+j.n.toUpperCase()+' · UNIT '+j.b.toUpperCase()+' · '+j.c.toUpperCase()+' · TERMINAL MDT-01'}catch{}}
+applySignin();hist();
 </script></body></html>`;
 export default{async fetch(req,env){
  const url=new URL(req.url);
