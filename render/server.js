@@ -44,7 +44,7 @@ function pushRadio(from,message){radioLog.unshift({id:id('RADIO'),created_at:now
 function enrich(rec){
  const r=rng(rec.plate+'|'+(rec.registered_owner?.name||''));
  const gangKnown=r()<0.3;
- rec.gang=rec.gang||(gangKnown?{affiliation:pick(r,GANGS),status:pick(r,['Known member','Associate','Former associate']),since:2019+Math.floor(r()*7)}:{affiliation:'None on file',status:'No gang flag',since:null});
+ if(!rec.gang||!rec.gang.affiliation)rec.gang=gangKnown?{affiliation:pick(r,GANGS),status:pick(r,['Known member','Associate','Former associate']),since:2019+Math.floor(r()*7)}:{affiliation:'None on file',status:'No gang flag',since:null};
  if(gangKnown&&!rec.flags.some(f=>/gang/i.test(f)))rec.flags.push('GANG FLAG: '+rec.gang.affiliation);
  if(rec.vehicle?.stolen&&!rec.flags.some(f=>/stolen/i.test(f)))rec.flags.push('STOLEN VEHICLE');
  const skins=['#8d5524','#c68642','#e0ac69','#f1c27d','#ffdbac','#6b4423'];
