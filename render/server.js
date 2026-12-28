@@ -1,5 +1,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
+import {HTML} from './ui.js';
+const cache=new Map(); const stops=[];
 const PORT=process.env.PORT||10000;
 const first=['Marcus','Elena','Darius','Maya','Caleb','Rosa','Tyrone','Lena','Victor','Nina','Andre','Carmen','Jesse','Alina','Roman','Tessa'];
 const last=['Vance','Morales','Kane','Delgado','Cross','Reyes','Holloway','Marsh','Vega','Stanton','Mercer','Alvarez','Boone','Castillo','Rourke','Navarro'];
@@ -35,10 +37,27 @@ async function aiGenerate(plate,county,reason){
  return {fictional:true,plate,county,stop_reason:reason,generated_at:new Date().toISOString(),...rec,warrants:rec.warrants||[],prior_record:rec.prior_record||[],flags:rec.flags||[],source:'groq-ai:'+(process.env.AI_MODEL||'openai/gpt-oss-120b')};
 }
 const server=http.createServer(async(req,res)=>{
- res.setHeader('content-type','application/json');res.setHeader('access-control-allow-origin','*');res.setHeader('access-control-allow-headers','content-type');res.setHeader('access-control-allow-methods','GET,POST,OPTIONS');
- if(req.method==='OPTIONS'){res.end('{}');return}
- if(req.url==='/health'){res.end(JSON.stringify({ok:true,service:'leonida-mdt-ai'}));return}
- if(req.url==='/generate'&&req.method==='POST'){
+ const path=new URL(req.url,'http://x').pathname;
+ res.setHeader('access-control-allow-origin','*');res.setHeader('access-control-allow-headers','content-type');res.setHeader('access-control-allow-methods','GET,POST,OPTIONS');
+ if(req.method==='OPTIONS'){res.setHeader('content-type','application/json');res.end('{}');return}
+ if(path==='/'&&req.method==='GET'){res.setHeader('content-type','text/html;charset=utf-8');res.end(HTML);return}
+ res.setHeader('content-type','application/json');
+ if(path==='/health'){res.end(JSON.stringify({ok:true,service:'leonida-mdt-ai'}));return}
+ if(path==='/api/history'){res.end(JSON.stringify({stops:stops.slice(0,10)}));return}
+ if(path==='/api/lookup'&&req.method==='POST'){
+  let b='';for await(const c of req)b+=c;
+  try{const {plate,county,reason}=JSON.parse(b);
+   const p=String(plate||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
+   const c=String(county||'').slice(0,60),r=String(reason||'').slice(0,200);
+   if(!p||!c||!r)throw new Error('plate, county, reason required');
+   stops.unshift({plate:p,county:c,stop_reason:r,created_at:new Date().toISOString()});
+   const key=p+'|'+c.toUpperCase();
+   if(cache.has(key)){res.end(JSON.stringify({...cache.get(key),stop_reason:r,cached:true}));return}
+   const rec=await aiGenerate(p,c,r);cache.set(key,rec);
+   res.end(JSON.stringify({...rec,cached:false}));
+  }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}))}
+  return}
+ if(path==='/generate'&&req.method==='POST'){
   let b='';for await(const c of req)b+=c;
   try{const {plate,county,reason}=JSON.parse(b);
    if(!plate||!county||!reason)throw new Error('plate, county, reason required');
