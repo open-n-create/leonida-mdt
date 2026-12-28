@@ -83,7 +83,8 @@ async function aiGenerate(plate,county,reason,extra=''){
  if(!res.ok)throw new Error('AI request failed '+res.status);
  const j=await res.json();const rec=JSON.parse(j.choices[0].message.content);
  if(!rec.registered_owner?.name||!rec.vehicle?.make)throw new Error('AI record invalid');
- return enrich({fictional:true,plate,county,stop_reason:reason,generated_at:now(),...rec,warrants:rec.warrants||[],prior_record:rec.prior_record||[],flags:rec.flags||[],source:'groq-ai:'+(process.env.AI_MODEL||'openai/gpt-oss-120b')});
+ const arr=v=>Array.isArray(v)?v:(v?[v]:[]);
+ return enrich({fictional:true,plate,county,stop_reason:reason,generated_at:now(),...rec,warrants:arr(rec.warrants),prior_record:arr(rec.prior_record),flags:arr(rec.flags).map(String),source:'groq-ai:'+(process.env.AI_MODEL||'openai/gpt-oss-120b')});
 }
 async function lookup(plate,county,reason,extra=''){
  const key=plate+'|'+county.toUpperCase();
